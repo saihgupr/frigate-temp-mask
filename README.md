@@ -1,6 +1,6 @@
 # Frigate Temporary Mask
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-orange.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![GitHub Release](https://img.shields.io/github/v/release/saihgupr/frigate-temp-mask?style=flat-square)](https://github.com/saihgupr/frigate-temp-mask/releases)
 [![Hassfest](https://github.com/saihgupr/frigate-temp-mask/actions/workflows/hassfest.yml/badge.svg)](https://github.com/saihgupr/frigate-temp-mask/actions/workflows/hassfest.yml)
 [![HACS Validation](https://github.com/saihgupr/frigate-temp-mask/actions/workflows/hacs.yml/badge.svg)](https://github.com/saihgupr/frigate-temp-mask/actions/workflows/hacs.yml)
@@ -44,17 +44,19 @@ Pairs optionally with the [Frigate Events Card](https://github.com/saihgupr/frig
 
 ## Installation
 
-### Option 1: HACS (Recommended)
+### Option 1: Marketplace (Recommended)
 
-1. Click the button below to add the repository directly to HACS:
+This integration is not in the default Marketplace catalog, so it is added from a link once.
 
-   [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=saihgupr&repository=frigate-temp-mask&category=Integration)
+1. Click the button below to open it in the Marketplace:
 
-2. Or add manually in HACS:
-   - In Home Assistant, open **HACS > Integrations**.
-   - Click the three dots in the top-right corner and select **Custom repositories**.
-   - Enter `https://github.com/saihgupr/frigate-temp-mask`, choose **Integration** as the category, and click **Add**.
-   - Find **Frigate Temporary Mask** in HACS and click **Download**.
+   [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=saihgupr&repository=frigate-temp-mask&category=integration)
+
+2. Or add it manually:
+   - In Home Assistant, open **Settings > Marketplace**.
+   - Select **Add from link** in the top-right corner.
+   - Enter `https://github.com/saihgupr/frigate-temp-mask` and select **Add**.
+   - Open **Frigate Temporary Mask** and select **Install**.
 3. **Restart Home Assistant**.
 
 ---
