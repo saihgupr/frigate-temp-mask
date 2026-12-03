@@ -26,6 +26,7 @@ Pairs optionally with the [Frigate Events Card](https://github.com/saihgupr/frig
 ## Features
 
 - **One-Tap False Alarm Masking**: Creates a polygon bounding box (with configurable padding, default +10%) around any Frigate false detection.
+- **Create Masks Without an Event**: Draw a rectangle over a live camera snapshot in the companion card's **Manage Masks** editor and save it as a mask — no Frigate event required. `add_mask` accepts `camera` + `polygon` with an optional `label`.
 - **Interactive Polygon Mask Editing**: Update polygon coordinates via the `add_mask` service or visually in the companion card with draggable shapes, sliding edges, vertex pins, and 10% expand/shrink/reset controls.
 - **Multi-Label Masking**: Specify comma-separated labels (such as `person, dog`) to apply the same mask polygon across multiple Frigate object filters at once.
 - **Automatic Detector Sync**: Restarts the Frigate detector backend automatically (~1–2 seconds) so false alarms stop immediately.

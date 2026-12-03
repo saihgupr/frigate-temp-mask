@@ -2,6 +2,16 @@
 
 All notable changes to the Frigate Temporary Mask integration will be documented in this file.
 
+## [1.2.0] - 2026-12-03
+
+### Added
+- **Manual masks without an event**: `add_mask` now accepts `camera` + `polygon` (with optional `label`) and no `event_id`, generating a `manual-<timestamp>` mask id. The companion card's **Add mask** button uses this to create a mask from a live snapshot.
+- **Restart reporting**: `add_mask` returns `{restarted, duration_only}` and `sensor.frigate_active_masks` advertises `supports_restart_report`, so the card can say when Frigate is restarting.
+- **Clearer add_mask errors**: when neither a polygon nor a valid bounding box can be resolved, the service now says so instead of reporting only on the event.
+
+### Changed
+- `add_mask`'s `event_id` is optional in the service schema. Supply `camera` and `polygon` for manual masks.
+
 ## [1.1.0] - 2026-11-17
 
 ### Added
