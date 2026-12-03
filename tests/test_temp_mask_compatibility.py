@@ -38,6 +38,7 @@ from custom_components.frigate_temp_mask import (
     _clean_config_masks,
     _parse_temp_masks_from_config,
     _inject_temp_mask,
+    _resolve_mask_id,
 )
 
 
@@ -452,6 +453,103 @@ class TestInternalRemovalEntryPoint(unittest.TestCase):
         source = inspect.getsource(temp_mask_module)
         self.assertNotIn("ServiceCall(", source)
         self.assertIn("async def _async_remove_mask", source)
+
+
+class TestManualMaskPath(unittest.TestCase):
+    """The card's Add mask sends camera + polygon with no event_id.
+
+    Integration 1.2.0 added that path; before it the service only worked from
+    an event id. These tests pin the id resolution and the config write so the
+    manual path cannot regress into "Could not add the mask."
+    """
+
+    def setUp(self):
+        self.config_v18 = """
+version: 0.18-0
+cameras:
+  porch:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/porch
+    objects:
+      filters:
+        person: {}
+"""
+        self.polygon = "0.3,0.35,0.7,0.35,0.7,0.65,0.3,0.65"
+
+    def test_manual_mask_id_without_event(self):
+        mask_id = _resolve_mask_id("", "", now=1793485164)
+        self.assertEqual(mask_id, "manual-1793485164")
+        # Expiry metadata relies on the timestamp inside the id.
+        self.assertEqual(_parse_mask_timestamp(mask_id), 1793485164)
+
+    def test_manual_mask_id_gets_suffix_when_taken(self):
+        # add_mask passes active_masks.keys(), so exercise that real input.
+        existing = {"manual-1793485164": {}}
+        mask_id = _resolve_mask_id("", "", active_ids=existing.keys(), now=1793485164)
+        self.assertEqual(mask_id, "manual-1793485164-1")
+        self.assertEqual(_parse_mask_timestamp(mask_id), 1793485164)
+
+        existing[mask_id] = {}
+        self.assertEqual(
+            _resolve_mask_id("", "", active_ids=existing.keys(), now=1793485164),
+            "manual-1793485164-2",
+        )
+
+    def test_card_supplied_manual_id_is_kept(self):
+        self.assertEqual(_resolve_mask_id("", "manual-1793485164-3"), "manual-1793485164-3")
+        self.assertEqual(_resolve_mask_id("", " \"manual-42\" "), "manual-42")
+
+    def test_event_mask_id_still_derived_from_event(self):
+        self.assertEqual(
+            _resolve_mask_id("1786887088.764725-gq35zl", ""),
+            "1786887088.764725",
+        )
+        self.assertEqual(_resolve_mask_id("abc123", ""), "abc123")
+
+    def test_manual_polygon_writes_and_cleans_config(self):
+        camera = "porch"
+        mask_id = _resolve_mask_id("", "", now=1793485164)
+        version, is_dict = _detect_config_version_and_format(self.config_v18, camera)
+        self.assertEqual(version, (0, 18, 0))
+        self.assertTrue(is_dict)
+
+        updated = _inject_temp_mask(
+            self.config_v18, camera, self.polygon, mask_id, label="person", is_dict=is_dict
+        )
+        parsed = _parse_temp_masks_from_config(updated)
+        self.assertEqual(len(parsed), 1)
+        self.assertEqual(parsed[0]["mask_id"], mask_id)
+        self.assertEqual(parsed[0]["camera"], camera)
+        self.assertEqual(parsed[0]["label"], "person")
+        self.assertEqual(parsed[0]["polygon"], self.polygon)
+
+        cleaned = _clean_config_masks(updated, mask_id)
+        self.assertNotIn("TEMP_MASK", cleaned)
+        self.assertIn("person: {}", cleaned)
+
+    def test_manual_polygon_round_trips_on_legacy_config(self):
+        config_v13 = """cameras:
+  porch:
+    objects:
+      filters:
+        person: {}
+"""
+        camera = "porch"
+        mask_id = _resolve_mask_id("", "", now=1793485164)
+        version, is_dict = _detect_config_version_and_format(config_v13, camera)
+        self.assertFalse(version >= (0, 14))
+        self.assertFalse(is_dict)
+
+        pixels = _polygon_to_pixels(self.polygon, 1920, 1080)
+        updated = _inject_temp_mask(
+            config_v13, camera, pixels, mask_id, label="person", is_dict=is_dict
+        )
+        self.assertIn(f"# TEMP_MASK_{mask_id}", updated)
+        parsed = _parse_temp_masks_from_config(updated)
+        self.assertEqual(parsed[0]["mask_id"], mask_id)
+        self.assertEqual(parsed[0]["polygon"], pixels)
+        self.assertNotIn("TEMP_MASK", _clean_config_masks(updated, mask_id))
 
 
 if __name__ == "__main__":

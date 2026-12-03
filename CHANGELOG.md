@@ -2,6 +2,11 @@
 
 All notable changes to the Frigate Temporary Mask integration will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **Manual mask ids stay unique**: two `add_mask` calls without an `event_id` in the same second reused `manual-<timestamp>` and the second overwrote the first. The generated id now gets a `-1`, `-2`, … suffix when it is already in use.
+
 ## [1.2.0] - 2026-12-03
 
 ### Added

@@ -5,6 +5,7 @@ import logging
 import asyncio
 import re
 import json
+from collections.abc import Iterable
 try:
     import yaml
 except ImportError:
@@ -113,6 +114,45 @@ def _parse_mask_timestamp(mask_id: str) -> float | None:
         except (ValueError, TypeError):
             pass
     return None
+
+
+def _make_manual_mask_id(now: float | None = None, active_ids: Iterable[str] | None = None) -> str:
+    """Build a unique id for a mask created without a Frigate event.
+
+    The card's mask editor sends camera + polygon with no event_id, so there is
+    no event id to derive from. A timestamp keeps the id readable and lets
+    _parse_mask_timestamp() recover the creation time for expiry metadata.
+    """
+    ts = int(now if now is not None else datetime.now(timezone.utc).timestamp())
+    base = f"manual-{ts}"
+    existing = {str(mask_id) for mask_id in (active_ids or ())}
+    if base not in existing:
+        return base
+    suffix = 1
+    while f"{base}-{suffix}" in existing:
+        suffix += 1
+    return f"{base}-{suffix}"
+
+
+def _resolve_mask_id(
+    event_id: str,
+    mask_id: str = "",
+    active_ids: Iterable[str] | None = None,
+    now: float | None = None,
+) -> str:
+    """Resolve the mask id for an add_mask request.
+
+    An explicit mask_id wins (the card supplies one for edits and for manual
+    masks); an event mask keeps the event id prefix so repeated calls update
+    the same mask; otherwise fall back to a manual id.
+    """
+    provided = str(mask_id or "").strip().strip("\"'")
+    if provided:
+        return provided
+    evt = str(event_id or "").strip().strip("\"'")
+    if evt:
+        return evt.split("-")[0] if "-" in evt else evt
+    return _make_manual_mask_id(now=now, active_ids=active_ids)
 
 
 def _parse_frigate_version(version_str: str) -> tuple[int, ...]:
@@ -1340,16 +1380,14 @@ async def _async_setup_core(hass: HomeAssistant) -> bool:
         camera = (call.data.get("camera") or "").strip()
         raw_event_id = call.data.get("event_id")
         event_id = str(raw_event_id).strip().strip("\"'") if raw_event_id is not None else ""
-        raw_mask_id = call.data.get("mask_id")
-        mask_id = str(raw_mask_id).strip().strip("\"'") if raw_mask_id else ""
-        if not mask_id:
-            if event_id:
-                mask_id = event_id.split("-")[0] if "-" in event_id else event_id
-            else:
-                # Manual masks (created from the card's mask editor) have no
-                # event to derive an id from. A timestamp keeps the id unique
-                # and lets expiry metadata parse a creation time.
-                mask_id = f"manual-{int(datetime.now(timezone.utc).timestamp())}"
+        # Manual masks (created from the card's mask editor) have no event to
+        # derive an id from; _resolve_mask_id falls back to a unique
+        # manual-<timestamp> id in that case.
+        mask_id = _resolve_mask_id(
+            event_id,
+            call.data.get("mask_id") or "",
+            domain_data.get("active_masks", {}).keys(),
+        )
         box_str = call.data.get("box", "")
         try:
             duration_hours = float(call.data.get("duration_hours", 24))
